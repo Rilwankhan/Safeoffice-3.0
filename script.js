@@ -149,6 +149,7 @@ function doLogin() {
 
   if (u === CREDENTIALS.username && p === CREDENTIALS.password) {
     err.style.display = 'none';
+    sessionStorage.setItem('isLoggedIn', 'true');
     const ls = document.getElementById('login-screen');
     ls.style.opacity = '0'; ls.style.transition = 'opacity 0.5s';
     setTimeout(() => {
@@ -164,6 +165,8 @@ function doLogin() {
 }
 
 function doLogout() {
+  sessionStorage.removeItem('isLoggedIn');
+  sessionStorage.removeItem('currentPage');
   document.getElementById('app').style.display = 'none';
   const ls = document.getElementById('login-screen');
   ls.style.display = 'flex'; ls.style.opacity = '1';
@@ -184,6 +187,19 @@ function togglePassword() {
     eyeIcon.innerHTML = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle>';
   }
 }
+
+// Check session on page load
+window.addEventListener('DOMContentLoaded', () => {
+  if (sessionStorage.getItem('isLoggedIn') === 'true') {
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    initApp();
+    const savedPage = sessionStorage.getItem('currentPage');
+    if (savedPage && savedPage !== 'dashboard') {
+      navigateTo(savedPage);
+    }
+  }
+});
 
 // Keyboard login
 document.getElementById('login-user').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('login-pass').focus(); });
@@ -1292,6 +1308,7 @@ function drawWeeklyData(canvas, data) {
 function navigateTo(page) {
   closeAllDropdowns();
   state.currentPage = page;
+  sessionStorage.setItem('currentPage', page);
 
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
