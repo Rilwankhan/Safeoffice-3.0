@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SafeOffice — Security Platform</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════
+     TOAST CONTAINER
+═══════════════════════════════════════ -->
+<div id="toast-container"></div>
+
+<!-- ═══════════════════════════════════════
+     LOGIN SCREEN
+═══════════════════════════════════════ -->
+<div id="login-screen">
+  <div class="login-bg"></div>
+  <div class="grid-bg"></div>
+  <div class="scan-line"></div>
+
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="shield">🛡</div>
+      <h1>SafeOffice</h1>
+      <p>Secure Access Portal — Enterprise Edition</p>
+    </div>
+
+    <div class="input-group">
+      <label>Username</label>
+      <input type="text" id="login-user" placeholder="Enter username" autocomplete="off" />
+    </div>
+
+    <div class="input-group" style="position:relative;">
+      <label>Password</label>
+      <input type="password" id="login-pass" placeholder="Enter password" />
+      <svg onclick="togglePassword()" id="toggle-eye" style="position:absolute;right:12px;top:32px;cursor:pointer;user-select:none;" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+        <circle cx="12" cy="12" r="3"></circle>
+      </svg>
+    </div>
+
+    <div class="login-options">
+      <label class="checkbox-label">
+        <input type="checkbox" id="remember-me" /> Remember device
+      </label>
+      <span style="font-size:11px;color:var(--accent);cursor:pointer;">Forgot password?</span>
+    </div>
+
+    <button class="login-btn" onclick="doLogin()">ACCESS SYSTEM</button>
+    <div class="login-error" id="login-error">⚠ Invalid credentials. Access denied.</div>
+    <div class="login-version">v4.2.1 — BUILD 20250305 — CLASSIFIED SYSTEM</div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     PROFILE EDIT MODAL
+═══════════════════════════════════════ -->
+<div class="modal-overlay" id="profile-modal">
+  <div class="modal" style="width:420px;">
+    <div class="modal-header">
+      <div class="modal-title">Edit Profile</div>
+      <button class="modal-close" onclick="closeModal('profile-modal')">x</button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:14px;">
+      <div style="text-align:center;margin-bottom:8px;">
+        <div id="profile-avatar-preview" style="width:70px;height:70px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent3));display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;color:white;margin:0 auto 8px;" id="profile-edit-avatar">DH</div>
+      </div>
+      <div><label style="font-size:11px;color:var(--text-secondary);display:block;margin-bottom:4px;">Full Name</label><input class="form-input" id="profile-name-input" value="Dharshini" /></div>
+      <div><label style="font-size:11px;color:var(--text-secondary);display:block;margin-bottom:4px;">Role / Title</label><input class="form-input" id="profile-role-input" value="Security Admin" /></div>
+      <div><label style="font-size:11px;color:var(--text-secondary);display:block;margin-bottom:4px;">Department</label><select class="form-select" id="profile-dept-input"><option>Administration</option><option>Security Operations</option><option>IT</option><option>HR</option><option>Compliance</option></select></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px;">
+        <button class="btn btn-secondary" onclick="closeModal('profile-modal')">Cancel</button>
+        <button class="btn btn-primary" onclick="saveProfile()">Save Profile</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     SESSION TIMER OVERLAY
+═══════════════════════════════════════ -->
+<div id="session-timer-bar" style="position:fixed;top:0;left:0;right:0;z-index:9999;background:rgba(255,140,0,0.12);border-bottom:1px solid rgba(255,140,0,0.3);padding:6px 20px;display:flex;align-items:center;justify-content:space-between;font-size:12px;backdrop-filter:blur(4px);">
+  <div style="display:flex;align-items:center;gap:10px;">
+    <span style="color:var(--orange);font-weight:700;">&#9201; Session Timeout Warning</span>
+    <span style="color:var(--text-secondary);">Auto-logout in:</span>
+    <span id="session-countdown" style="font-family:var(--font-mono);font-size:14px;font-weight:700;color:var(--red);">7:00</span>
+  </div>
+  <div style="display:flex;gap:8px;">
+    <div style="height:6px;width:200px;background:rgba(255,255,255,0.1);border-radius:3px;overflow:hidden;"><div id="session-progress-bar" style="height:100%;background:var(--orange);width:100%;transition:width 1s linear;border-radius:3px;"></div></div>
+    <button class="btn btn-sm btn-primary" onclick="extendSession()" style="font-size:10px;padding:3px 10px;">Extend Session</button>
+  </div>
+</div>
+
+
+<div class="modal-overlay" id="confirm-modal">
+  <div class="modal" style="border-top-color:var(--orange);">
+    <div class="modal-header">
+      <div class="modal-title">⚠ Confirm Changes</div>
+      <button class="modal-close" onclick="closeModal('confirm-modal')">×</button>
+    </div>
+    <p style="color:var(--text-secondary);font-size:13px;margin-bottom:20px;">
+      Apply threshold changes? This will affect live monitoring for
+      <strong style="color:var(--text-primary);">892 active users</strong> immediately.
+      All altered thresholds will trigger re-evaluation of current sessions.
+    </p>
+    <div style="display:flex;gap:10px;justify-content:flex-end;">
+      <button class="btn btn-secondary" onclick="closeModal('confirm-modal')">CANCEL</button>
+      <button class="btn btn-primary"   onclick="applyChanges()">CONFIRM APPLY</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     INCIDENT / THREAT DETAIL MODAL
+═══════════════════════════════════════ -->
+<div class="modal-overlay" id="incident-modal">
+  <div class="modal" style="width:620px;max-width:95vw;">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title" id="inc-modal-title">Incident Detail</div>
+        <div style="font-size:11px;color:var(--text-secondary);margin-top:4px;" id="inc-modal-sub"></div>
+      </div>
+      <button class="modal-close" onclick="closeModal('incident-modal')">×</button>
+    </div>
+    <div id="inc-modal-body"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     MAIN APP
+═══════════════════════════════════════ -->
+<div id="app">
+
+  <!-- ─── HEADER ─── -->
+  <header class="header">
+    <div class="header-logo">
+      <div class="logo-icon">🛡</div>
+      <span>SafeOffice</span>
+    </div>
+
+    <div class="header-status">
+      <div class="status-dot"></div>
+      SOC ACTIVE
+    </div>
+
+    <div style="width:1px;height:32px;background:var(--border);margin:0 8px;"></div>
+    <div style="font-size:11px;color:var(--text-dim);letter-spacing:1px;" id="header-clock">--:--:--</div>
+
+    <div class="header-right">
+
+      <!-- Alerts dropdown -->
+      <div style="position:relative;">
+        <button class="header-btn" onclick="toggleDropdown('notif-dd')" title="Alerts">
+          🔔 <span style="font-size:11px;">Alerts</span>
+          <span class="badge" id="alert-badge">14</span>
+        </button>
+        <div class="dropdown" id="notif-dd">
+          <div class="dropdown-header">
+            <span>Active Alerts</span>
+            <button class="btn btn-sm btn-secondary" onclick="markAllRead()">Mark all read</button>
+          </div>
+          <div id="notif-list"></div>
+        </div>
+      </div>
+
+      <div style="width:1px;height:32px;background:var(--border);margin:0 4px;"></div>
+
+      <!-- User dropdown -->
+      <div style="position:relative;">
+        <div class="user-btn" onclick="toggleDropdown('user-dd')">
+          <div class="avatar" id="user-avatar-initials" style="cursor:pointer;" ondblclick="editProfile()">DH</div>
+          <div style="font-size:12px;">
+            <div style="font-weight:600;color:var(--text-primary);" id="user-display-name">Dharshini</div>
+            <div style="color:var(--text-dim);font-size:10px;">Security Admin</div>
+          </div>
+          <span style="font-size:10px;color:var(--text-dim);">▾</span>
+        </div>
+        <div class="dropdown" id="user-dd" style="width:200px;">
+          <div class="notif-item" onclick="editProfile()"><span>&#128100;</span> Profile Settings</div>
+          <div class="notif-item" onclick="navigateTo('admin')"><span>⚙</span> Administration</div>
+          <div class="notif-item" onclick="navigateTo('reports')"><span>📄</span> My Reports</div>
+          <div style="border-top:1px solid var(--border);"></div>
+          <div class="notif-item" onclick="doLogout()"><span style="color:var(--red);">🚪</span> <span style="color:var(--red);">Log Out</span></div>
+        </div>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- ─── SIDEBAR ─── -->
+  <nav class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-section-label">Main Modules</div>
+
+      <div class="nav-item active" data-page="dashboard"       onclick="navigateTo('dashboard')">
+        <span class="nav-icon">🛡</span> Dashboard
+        <span class="nav-badge" id="nav-alert-badge">14</span>
+      </div>
+      <div class="nav-item" data-page="employee"               onclick="navigateTo('employee')">
+        <span class="nav-icon">👤</span> Employee Intel
+      </div>
+      <div class="nav-item" data-page="monitoring"             onclick="navigateTo('monitoring')">
+        <span class="nav-icon">🖥</span> Monitoring &amp; Tracking
+        <span class="nav-badge warn">Live</span>
+      </div>
+      <div class="nav-item" data-page="threats"                onclick="navigateTo('threats')">
+        <span class="nav-icon">⚡</span> Risk &amp; Threats
+        <span class="nav-badge">7</span>
+      </div>
+      <div class="nav-item" data-page="access"                 onclick="navigateTo('access')">
+        <span class="nav-icon">🔒</span> Access Control
+      </div>
+      <div class="nav-item" data-page="analytics"              onclick="navigateTo('analytics')">
+        <span class="nav-icon">&#128202;</span> Visual Analytics
+      </div>
+      <div class="nav-item" data-page="reports"                onclick="navigateTo('reports')">
+        <span class="nav-icon">&#128200;</span> Reports
+      </div>
+      <div class="nav-item" data-page="admin"                  onclick="navigateTo('admin')">
+        <span class="nav-icon">⚙</span> Administration
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="system-health-mini">
+        <div style="font-size:9px;letter-spacing:2px;color:var(--text-dim);text-transform:uppercase;margin-bottom:8px;">System Health</div>
+        <div class="health-row">
+          <span>CPU</span>
+          <div class="mini-bar"><div class="mini-bar-fill" style="width:34%;background:var(--green);"></div></div>
+          <span style="font-family:var(--font-mono);font-size:10px;">34%</span>
+        </div>
+        <div class="health-row">
+          <span>RAM</span>
+          <div class="mini-bar"><div class="mini-bar-fill" style="width:61%;background:var(--accent);"></div></div>
+          <span style="font-family:var(--font-mono);font-size:10px;">61%</span>
+        </div>
+        <div class="health-row">
+          <span>Disk</span>
+          <div class="mini-bar"><div class="mini-bar-fill" style="width:78%;background:var(--orange);"></div></div>
+          <span style="font-family:var(--font-mono);font-size:10px;">78%</span>
+        </div>
+        <div class="health-row">
+          <span>Net</span>
+          <div class="mini-bar"><div class="mini-bar-fill" style="width:45%;background:var(--accent);"></div></div>
+          <span style="font-family:var(--font-mono);font-size:10px;">2.4G</span>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ─── MAIN CONTENT ─── -->
+  <main class="main">
+
+    <!-- ═══ PAGE: DASHBOARD ═══ -->
+    <div class="page active" id="page-dashboard">
+      <div class="page-header">
+        <div class="page-title">
+          <h2>Security Dashboard</h2>
+          <p>Real-time organizational threat monitoring — Last updated: <span id="last-update">3s ago</span></p>
+        </div>
+        <div class="page-actions">
+          <button class="btn btn-secondary" onclick="refreshDashboard()">↻ REFRESH</button>
+          <button class="btn btn-primary"   onclick="navigateTo('reports')">📄 GENERATE REPORT</button>
+        </div>
+      </div>
+
+      <!-- Org Risk Banner -->
+      <div class="org-risk-banner">
+        <div class="risk-index-big">
+          <div class="value" id="org-risk-val">42</div>
+          <div class="label">Org Risk Index</div>
+        </div>
+        <div class="risk-divider"></div>
+        <div class="risk-stats">
+          <div class="risk-stat"><div class="v">1,247</div><div class="l">Endpoints</div></div>
+          <div class="risk-stat"><div class="v">892</div><div class="l">Users</div></div>
+          <div class="risk-stat"><div class="v" id="violations-count">14</div><div class="l">Violations</div></div>
+          <div class="risk-stat"><div class="v" style="color:var(--green);">7</div><div class="l">Active Incidents</div></div>
+          <div class="risk-stat"><div class="v">4.2m</div><div class="l">Avg Response</div></div>
+          <div class="risk-stat"><div class="v" style="color:var(--green);">94%</div><div class="l">Containment</div></div>
+        </div>
+        <div class="risk-divider"></div>
+        <div style="flex:1;">
+          <div style="font-size:10px;letter-spacing:2px;color:var(--text-dim);text-transform:uppercase;margin-bottom:8px;">Stability Index</div>
+          <div class="stability-bar">
+            <div class="stab-seg" style="background:rgba(0,230,118,0.15);border:1px solid rgba(0,230,118,0.3);color:var(--green);">STABLE</div>
+            <div class="stab-seg" style="background:rgba(0,212,255,0.15);border:1px solid rgba(0,212,255,0.3);color:var(--accent);">MOD.</div>
+            <div class="stab-seg" style="background:rgba(255,215,0,0.2);border:2px solid var(--yellow);color:var(--yellow);box-shadow:0 0 10px rgba(255,215,0,0.3);">ELEV. ◀</div>
+            <div class="stab-seg" style="background:rgba(255,140,0,0.1);border:1px solid rgba(255,140,0,0.2);color:rgba(255,140,0,0.4);">HIGH</div>
+            <div class="stab-seg" style="background:rgba(255,58,58,0.08);border:1px solid rgba(255,58,58,0.15);color:rgba(255,58,58,0.3);">CRIT.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stat Cards Row 1: Workforce Overview -->
+      <div class="grid-4" style="margin-bottom:12px;">
+        <div class="stat-card" style="border-top:2px solid var(--accent);">
+          <div class="stat-label">&#128101; Total Workforce</div>
+          <div class="stat-value" style="color:var(--accent);">892</div>
+          <div class="stat-sub">Enrolled employees</div>
+        </div>
+        <div class="stat-card" style="border-top:2px solid var(--green);">
+          <div class="stat-label">&#128994; Currently Active</div>
+          <div class="stat-value" style="color:var(--green);" id="currently-active">647</div>
+          <div class="stat-sub">Live sessions now</div>
+        </div>
+        <div class="stat-card" style="border-top:2px solid var(--green);">
+          <div class="stat-label">&#10003; Safe Employees</div>
+          <div class="stat-value" style="color:var(--green);">875</div>
+          <div class="stat-sub">Risk score below 40</div>
+        </div>
+        <div class="stat-card red critical-pulse">
+          <div class="stat-label">&#9888; Critical Employees</div>
+          <div class="stat-value" style="color:var(--red);" id="critical-emp-count">3</div>
+          <div class="stat-sub">Immediate attention</div>
+        </div>
+      </div>
+
+      <!-- Stat Cards Row 2 -->
+      <div class="grid-4" style="margin-bottom:20px;">
+        <div class="stat-card red">
+          <div class="stat-label">&#9888; Critical Alerts</div>
+          <div class="stat-value" style="color:var(--red);">3</div>
+          <div class="stat-sub"><span class="trend-up">&#8593; 2</span> since yesterday</div>
+        </div>
+        <div class="stat-card orange">
+          <div class="stat-label">&#128293; High Risk Users</div>
+          <div class="stat-value" style="color:var(--orange);">12</div>
+          <div class="stat-sub"><span class="trend-up">&#8593; 4</span> this week</div>
+        </div>
+        <div class="stat-card accent">
+          <div class="stat-label">&#128737; DLP Events Blocked</div>
+          <div class="stat-value" style="color:var(--accent);">847</div>
+          <div class="stat-sub"><span class="trend-down">&#8595; 12%</span> vs last week</div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-label">&#10003; Policies Active</div>
+          <div class="stat-value" style="color:var(--green);">156</div>
+          <div class="stat-sub"><span>98.7%</span> enforcement rate</div>
+        </div>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="grid-2" style="margin-bottom:20px;">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><div class="live-dot"></div> Activity Pulse Monitor</div>
+            <span style="font-size:11px;color:var(--text-dim);">Last 60 min</span>
+          </div>
+          <div style="position:relative;height:120px;overflow:hidden;" id="pulse-canvas-wrap">
+            <canvas id="pulse-canvas" style="width:100%;height:120px;"></canvas>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-dim);margin-top:8px;">
+            <span>-60min</span><span>-50min</span><span>-40min</span><span>-30min</span><span>-20min</span><span>-10min</span><span>NOW</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">🔔 Alert Distribution</div>
+            <button class="btn btn-sm btn-secondary" onclick="navigateTo('threats')">View All</button>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px;margin-top:4px;">
+            <div>
+              <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;"><span style="color:var(--red);">● Critical</span><span>3 alerts</span></div>
+              <div class="progress-bar"><div class="progress-fill" style="width:21%;background:var(--red);"></div></div>
+            </div>
+            <div>
+              <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;"><span style="color:var(--orange);">● High</span><span>5 alerts</span></div>
+              <div class="progress-bar"><div class="progress-fill" style="width:36%;background:var(--orange);"></div></div>
+            </div>
+            <div>
+              <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;"><span style="color:var(--yellow);">● Medium</span><span>4 alerts</span></div>
+              <div class="progress-bar"><div class="progress-fill" style="width:29%;background:var(--yellow);"></div></div>
+            </div>
+            <div>
+              <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;"><span style="color:var(--accent);">● Low</span><span>2 alerts</span></div>
+              <div class="progress-bar"><div class="progress-fill" style="width:14%;background:var(--accent);"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Alerts Table -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">⚠ Active Alerts</div>
+          <div style="display:flex;gap:8px;">
+            <div class="search-bar" style="width:200px;">
+              <span style="color:var(--text-dim);">🔍</span>
+              <input type="text" placeholder="Search alerts..." onkeyup="filterAlerts(this.value)" />
+            </div>
+            <button class="btn btn-sm btn-secondary" onclick="exportAlerts()">Export CSV</button>
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="data-table" id="alerts-table">
+            <thead>
+              <tr>
+                <th>Severity</th>
+                <th>Alert Type</th>
+                <th>Employee</th>
+                <th>Department</th>
+                <th>Time</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="alerts-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ PAGE: EMPLOYEE INTEL ═══ -->
+    <div class="page" id="page-employee">
+      <div class="page-header">
+        <div class="page-title">
+          <h2>Employee Intelligence</h2>
+          <p>Individual behavioral analysis and risk assessment</p>
+        </div>
+        <div class="page-actions">
+          <div class="search-bar" style="width:220px;">
+            <span style="color:var(--text-dim);">🔍</span>
+            <input type="text" placeholder="Search employees..." onkeyup="filterEmployees(this.value)" />
+          </div>
+          <select class="form-select" style="width:140px;" onchange="sortEmployees(this.value)">
+            <option value="risk">Sort by Risk</option>
+            <option value="name">Sort by Name</option>
+            <option value="dept">Sort by Dept</option>
+          </select>
+          <button class="btn btn-secondary" onclick="showToast('Export','Employee data exported to CSV','success')">Export</button>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card" style="padding:0;">
+          <div style="padding:16px 20px;border-bottom:1px solid var(--border);">
+            <div class="card-title">Employee Risk List</div>
+          </div>
+          <div style="padding:12px;" id="emp-list-wrap"></div>
+        </div>
+        <div id="emp-detail-panel">
+          <div class="card" style="text-align:center;padding:40px;" id="emp-empty-state">
+            <div style="font-size:48px;margin-bottom:12px;">👤</div>
+            <div style="font-size:14px;color:var(--text-secondary);">Select an employee to view detailed analysis</div>
+          </div>
+          <div style="display:none;" id="emp-detail-content"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ PAGE: MONITORING & TRACKING ═══ -->
+    <div class="page" id="page-monitoring">
+      <div class="page-header">
+        <div class="page-title">
+          <h2>Monitoring &amp; Tracking</h2>
+          <p>Real-time activity surveillance across all endpoints</p>
+        </div>
+        <div class="page-actions">
+          <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--green);"><div class="live-dot"></div> All Monitors Active</div>
+          <button class="btn btn-secondary" onclick="exportMonitoringLog()">Export Log</button>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <div class="tab active"  onclick="switchTab(this,'monitoring','overview')">Overview</div>
+        <div class="tab"         onclick="switchTab(this,'monitoring','activity')">Activity Log</div>
+        <div class="tab"         onclick="switchTab(this,'monitoring','geolocation')">Geolocation</div>
+        <div class="tab"         onclick="switchTab(this,'monitoring','devices')">Devices &amp; USB</div>
+        <div class="tab"         onclick="switchTab(this,'monitoring','screenshots')">Screenshots</div>
+        <div class="tab"         onclick="switchTab(this,'monitoring','keystroke')">Keystroke Analysis</div>
+      </div>
+
+      <!-- Overview -->
+      <div id="mon-tab-overview">
+        <div class="monitoring-grid">
+          <div class="monitor-card"><div class="monitor-card-header"><div class="monitor-card-icon" style="background:rgba(0,230,118,0.1);">🔐</div><label class="toggle"><input type="checkbox" checked onchange="toggleMonitor(this,'Login Monitor')"><div class="toggle-slider"></div></label></div><div><div class="monitor-card-title">Login &amp; Logout Monitor</div><div class="monitor-card-desc">Real-time employee login/logout event tracking with session duration.</div></div><div class="monitor-stat" style="color:var(--green);">892 <span style="font-size:12px;color:var(--text-dim);">active sessions</span></div></div>
+          <div class="monitor-card"><div class="monitor-card-header"><div class="monitor-card-icon" style="background:rgba(0,212,255,0.1);">📊</div><label class="toggle"><input type="checkbox" checked onchange="toggleMonitor(this,'Activity Tracker')"><div class="toggle-slider"></div></label></div><div><div class="monitor-card-title">Live System Activity</div><div class="monitor-card-desc">Process monitoring, application launches, and system interactions.</div></div><div class="monitor-stat" style="color:var(--accent);">2,341 <span style="font-size:12px;color:var(--text-dim);">events/min</span></div></div>
+          <div class="monitor-card"><div class="monitor-card-header"><div class="monitor-card-icon" style="background:rgba(255,140,0,0.1);">📁</div><label class="toggle"><input type="checkbox" checked onchange="toggleMonitor(this,'File Access')"><div class="toggle-slider"></div></label></div><div><div class="monitor-card-title">File Access Monitor</div><div class="monitor-card-desc">Track view, edit, delete, and download operations on all endpoints.</div></div><div class="monitor-stat" style="color:var(--orange);">847 <span style="font-size:12px;color:var(--text-dim);">ops today</span></div></div>
+          <div class="monitor-card"><div class="monitor-card-header"><div class="monitor-card-icon" style="background:rgba(156,39,176,0.1);">⏱</div><label class="toggle"><input type="checkbox" checked onchange="toggleMonitor(this,'Session Duration')"><div class="toggle-slider"></div></label></div><div><div class="monitor-card-title">Session Duration Tracking</div><div class="monitor-card-desc">Monitor active vs idle time, overtime and abnormal duration flags.</div></div><div class="monitor-stat" style="color:var(--purple);">7.4h <span style="font-size:12px;color:var(--text-dim);">avg session</span></div></div>
+          <div class="monitor-card"><div class="monitor-card-header"><div class="monitor-card-icon" style="background:rgba(255,58,58,0.1);">🌙</div><label class="toggle"><input type="checkbox" checked onchange="toggleMonitor(this,'After-Hours Detection')"><div class="toggle-slider"></div></label></div><div><div class="monitor-card-title">Abnormal Hours Detection</div><div class="monitor-card-desc">Flag logins and activity outside working hours (06:00–22:00).</div></div><div class="monitor-stat" style="color:var(--red);">3 <span style="font-size:12px;color:var(--text-dim);">off-hours today</span></div></div>
+          <div class="monitor-card"><div class="monitor-card-header"><div class="monitor-card-icon" style="background:rgba(0,212,255,0.1);">🤫</div><label class="toggle"><input type="checkbox" checked onchange="toggleMonitor(this,'Silent Logging')"><div class="toggle-slider"></div></label></div><div><div class="monitor-card-title">Background Silent Logging</div><div class="monitor-card-desc">Passive agent captures system calls without user-visible indicators.</div></div><div class="monitor-stat" style="color:var(--accent);">99.1% <span style="font-size:12px;color:var(--text-dim);">uptime</span></div></div>
+          <div class="monitor-card"><div class="monitor-card-header"><div class="monitor-card-icon" style="background:rgba(255,215,0,0.1);">🌐</div><label class="toggle"><input type="checkbox" checked onchange="toggleMonitor(this,'Browser Activity')"><div class="toggle-slider"></div></label></div><div><div class="monitor-card-title">Browser Activity Monitor</div><div class="monitor-card-desc">Track visited URLs, download attempts, and extension activity.</div></div><div class="monitor-stat" style="color:var(--yellow);">12,440 <span style="font-size:12px;color:var(--text-dim);">URLs/day</span></div></div>
+          <div class="monitor-card"><div class="monitor-card-header"><div class="monitor-card-icon" style="background:rgba(0,255,179,0.08);">📱</div><label class="toggle"><input type="checkbox" checked onchange="toggleMonitor(this,'App Usage')"><div class="toggle-slider"></div></label></div><div><div class="monitor-card-title">Application Usage Tracking</div><div class="monitor-card-desc">Monitor app launch/exit times, focus duration, and unauthorized software.</div></div><div class="monitor-stat" style="color:var(--accent3);">284 <span style="font-size:12px;color:var(--text-dim);">apps tracked</span></div></div>
+          <div class="monitor-card"><div class="monitor-card-header"><div class="monitor-card-icon" style="background:rgba(255,58,58,0.1);">🔌</div><label class="toggle"><input type="checkbox" checked onchange="toggleMonitor(this,'USB Detection')"><div class="toggle-slider"></div></label></div><div><div class="monitor-card-title">USB Device Detection</div><div class="monitor-card-desc">Log all USB insertions with device ID, capacity, and file transfers.</div></div><div class="monitor-stat" style="color:var(--red);">2 <span style="font-size:12px;color:var(--text-dim);">events today</span></div></div>
+          <div class="monitor-card"><div class="monitor-card-header"><div class="monitor-card-icon" style="background:rgba(0,212,255,0.1);">📸</div><label class="toggle"><input type="checkbox" checked onchange="toggleMonitor(this,'Screenshot Capture')"><div class="toggle-slider"></div></label></div><div><div class="monitor-card-title">Screenshot at Risk Moments</div><div class="monitor-card-desc">Auto-capture screenshots triggered by risk score thresholds or DLP events.</div></div><div class="monitor-stat" style="color:var(--accent);">24 <span style="font-size:12px;color:var(--text-dim);">captures today</span></div></div>
+          <div class="monitor-card"><div class="monitor-card-header"><div class="monitor-card-icon" style="background:rgba(156,39,176,0.1);">⌨</div><label class="toggle"><input type="checkbox" checked onchange="toggleMonitor(this,'Keystroke Analysis')"><div class="toggle-slider"></div></label></div><div><div class="monitor-card-title">Keystroke Pattern Analysis</div><div class="monitor-card-desc">Behavioral biometrics — typing cadence, WPM deviation, and pattern anomalies.</div></div><div class="monitor-stat" style="color:var(--purple);">5 <span style="font-size:12px;color:var(--text-dim);">anomalies detected</span></div></div>
+          <div class="monitor-card"><div class="monitor-card-header"><div class="monitor-card-icon" style="background:rgba(0,230,118,0.1);">🌍</div><label class="toggle"><input type="checkbox" checked onchange="toggleMonitor(this,'Geolocation')"><div class="toggle-slider"></div></label></div><div><div class="monitor-card-title">Geolocation Access Monitor</div><div class="monitor-card-desc">Track login locations, flag geo-fence breaches and VPN circumvention.</div></div><div class="monitor-stat" style="color:var(--green);">14 <span style="font-size:12px;color:var(--text-dim);">active locations</span></div></div>
+          <div class="monitor-card"><div class="monitor-card-header"><div class="monitor-card-icon" style="background:rgba(255,140,0,0.1);">🖥</div><label class="toggle"><input type="checkbox" checked onchange="toggleMonitor(this,'Device Tracking')"><div class="toggle-slider"></div></label></div><div><div class="monitor-card-title">Device Usage Tracking</div><div class="monitor-card-desc">Hardware fingerprinting, device health, and unauthorized device alerts.</div></div><div class="monitor-stat" style="color:var(--orange);">1,247 <span style="font-size:12px;color:var(--text-dim);">devices</span></div></div>
+          <div class="monitor-card"><div class="monitor-card-header"><div class="monitor-card-icon" style="background:rgba(0,212,255,0.1);">🌐</div><label class="toggle"><input type="checkbox" checked onchange="toggleMonitor(this,'IP Tracking')"><div class="toggle-slider"></div></label></div><div><div class="monitor-card-title">IP Address Tracking</div><div class="monitor-card-desc">Monitor IP reputation, proxy/VPN detection, and access origin mapping.</div></div><div class="monitor-stat" style="color:var(--accent);">892 <span style="font-size:12px;color:var(--text-dim);">tracked IPs</span></div></div>
+          <div class="monitor-card"><div class="monitor-card-header"><div class="monitor-card-icon" style="background:rgba(255,215,0,0.1);">📋</div><label class="toggle"><input type="checkbox" checked onchange="toggleMonitor(this,'Clipboard')"><div class="toggle-slider"></div></label></div><div><div class="monitor-card-title">Clipboard Surveillance</div><div class="monitor-card-desc">Detect sensitive patterns (SSN, CC, API keys) and auto-purge on policy match.</div></div><div class="monitor-stat" style="color:var(--yellow);">7 <span style="font-size:12px;color:var(--text-dim);">sensitive today</span></div></div>
+        </div>
+      </div>
+
+      <!-- Activity Log -->
+      <div id="mon-tab-activity" style="display:none;">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><div class="live-dot"></div> Live Activity Log</div>
+            <div style="display:flex;gap:8px;">
+              <select class="form-select" style="width:140px;" onchange="filterLog(this.value)">
+                <option value="all">All Events</option>
+                <option value="FILE">File Ops</option>
+                <option value="AUTH">Auth Events</option>
+                <option value="NET">Network</option>
+                <option value="USB">USB</option>
+                <option value="RISK">Risk Events</option>
+              </select>
+              <button class="btn btn-sm btn-secondary" onclick="clearLog()">Clear</button>
+            </div>
+          </div>
+          <div class="log-feed" id="live-log"></div>
+        </div>
+      </div>
+
+      <!-- Geolocation -->
+      <div id="mon-tab-geolocation" style="display:none;">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header"><div class="card-title">🌍 Access Geolocation Map</div></div>
+            <div class="geo-map">
+              <div class="geo-map-bg"></div>
+              <svg viewBox="0 0 900 450" style="position:absolute;inset:0;width:100%;height:100%;opacity:0.08;" fill="none" stroke="#00d4ff" stroke-width="0.5">
+                <ellipse cx="450" cy="225" rx="400" ry="180"/>
+                <path d="M50,180 Q200,100 350,180 Q500,260 650,180 Q750,120 850,180"/>
+                <path d="M100,280 Q250,220 400,280 Q550,340 700,280 Q800,240 850,280"/>
+              </svg>
+              <div id="geo-dots-wrap" style="position:absolute;inset:0;"></div>
+              <div style="position:absolute;bottom:8px;left:8px;display:flex;gap:10px;font-size:10px;">
+                <span style="color:var(--green);">● Authorized</span>
+                <span style="color:var(--orange);">● Suspicious</span>
+                <span style="color:var(--red);">● Blocked</span>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">📍 Active Access Points</div></div>
+            <table class="data-table">
+              <thead><tr><th>Location</th><th>User</th><th>IP</th><th>Status</th></tr></thead>
+              <tbody>
+                <tr><td>New York, US</td><td>J. Morrison</td><td>192.168.1.45</td><td><span class="sev sev-critical">FLAGGED</span></td></tr>
+                <tr><td>London, UK</td><td>R. Chen</td><td>10.0.2.33</td><td><span class="sev sev-safe">SAFE</span></td></tr>
+                <tr><td>Mumbai, IN</td><td>A. Patel</td><td>172.16.0.8</td><td><span class="sev sev-medium">WATCH</span></td></tr>
+                <tr><td>Berlin, DE</td><td>K. Williams</td><td>10.0.5.12</td><td><span class="sev sev-safe">SAFE</span></td></tr>
+                <tr><td>Unknown VPN</td><td>Unknown</td><td>45.33.2.11</td><td><span class="sev sev-critical">BLOCKED</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Devices -->
+      <div id="mon-tab-devices" style="display:none;">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header"><div class="card-title">🖥 Active Devices</div><button class="btn btn-sm btn-danger" onclick="showToast('Device Lock','Remote lock sent to suspicious devices','warning')">Lock Suspicious</button></div>
+            <div id="device-list"></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">🔌 USB Event Log</div></div>
+            <table class="data-table">
+              <thead><tr><th>Time</th><th>Device</th><th>User</th><th>Size</th><th>Action</th></tr></thead>
+              <tbody>
+                <tr><td class="sev sev-critical" style="white-space:nowrap;">11:23 TODAY</td><td>SanDisk 32GB</td><td>A. Patel</td><td>32GB</td><td><button class="btn btn-sm btn-danger" onclick="blockUSB()">Block</button></td></tr>
+                <tr><td style="color:var(--text-dim);">09:15</td><td>Kingston 16GB</td><td>R. Chen</td><td>16GB</td><td><button class="btn btn-sm btn-secondary" onclick="showToast('USB','Device logged','info')">Log</button></td></tr>
+                <tr><td style="color:var(--text-dim);">08:44</td><td>WD Passport</td><td>M. Torres</td><td>1TB</td><td><button class="btn btn-sm btn-secondary" onclick="showToast('USB','Device logged','info')">Log</button></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Screenshots -->
+      <div id="mon-tab-screenshots" style="display:none;">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📸 Risk-Triggered Screenshots</div>
+            <div style="font-size:11px;color:var(--text-secondary);">24 captures today — Auto-triggered at risk threshold ≥70</div>
+          </div>
+          <div class="screenshot-grid" id="screenshot-grid"></div>
+        </div>
+      </div>
+
+      <!-- Keystroke -->
+      <div id="mon-tab-keystroke" style="display:none;">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header"><div class="card-title">⌨ Keystroke Pattern Analyzer</div></div>
+            <div style="margin-bottom:12px;">
+              <label style="font-size:11px;color:var(--text-secondary);display:block;margin-bottom:6px;">Select Employee:</label>
+              <select class="form-select" onchange="loadKeystrokeData(this.value)">
+                <option value="morrison">James Morrison — CRITICAL</option>
+                <option value="chen">Rachel Chen — HIGH</option>
+                <option value="patel">Amit Patel — HIGH</option>
+              </select>
+            </div>
+            <div style="display:flex;gap:16px;margin-bottom:12px;">
+              <div style="text-align:center;flex:1;background:var(--bg-secondary);border:1px solid var(--border);padding:10px;border-radius:3px;"><div style="font-family:var(--font-head);font-size:24px;color:var(--green);">87 WPM</div><div style="font-size:10px;color:var(--text-dim);">Baseline</div></div>
+              <div style="text-align:center;flex:1;background:var(--bg-secondary);border:1px solid rgba(255,58,58,0.3);padding:10px;border-radius:3px;"><div style="font-family:var(--font-head);font-size:24px;color:var(--red);">34 WPM</div><div style="font-size:10px;color:var(--text-dim);">Current (-61%)</div></div>
+              <div style="text-align:center;flex:1;background:var(--bg-secondary);border:1px solid var(--border);padding:10px;border-radius:3px;"><div style="font-family:var(--font-head);font-size:24px;color:var(--orange);">5</div><div style="font-size:10px;color:var(--text-dim);">Anomalies</div></div>
+            </div>
+            <div style="font-size:11px;color:var(--text-secondary);margin-bottom:6px;">Recent keystrokes (anonymized pattern):</div>
+            <div class="keystroke-visual" id="keystroke-display"><span class="key-chip">...</span></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">📊 Behavioral Deviation</div></div>
+            <div style="display:flex;flex-direction:column;gap:10px;margin-top:4px;">
+              <div><div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;"><span>Typing Speed</span><span style="color:var(--red);">-61% deviation</span></div><div class="progress-bar"><div class="progress-fill" style="width:39%;background:var(--red);"></div></div></div>
+              <div><div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;"><span>Rhythm Pattern</span><span style="color:var(--orange);">-42% match</span></div><div class="progress-bar"><div class="progress-fill" style="width:58%;background:var(--orange);"></div></div></div>
+              <div><div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;"><span>Error Rate</span><span style="color:var(--red);">+340% above baseline</span></div><div class="progress-bar"><div class="progress-fill" style="width:85%;background:var(--red);"></div></div></div>
+              <div><div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;"><span>Key Hold Duration</span><span style="color:var(--yellow);">-18% deviation</span></div><div class="progress-bar"><div class="progress-fill" style="width:72%;background:var(--yellow);"></div></div></div>
+            </div>
+            <div style="margin-top:16px;padding:12px;background:rgba(255,58,58,0.08);border:1px solid rgba(255,58,58,0.2);border-radius:3px;">
+              <div style="font-size:12px;font-weight:700;color:var(--red);margin-bottom:4px;">⚠ AI Anomaly Detected</div>
+              <div style="font-size:11px;color:var(--text-secondary);">Keystroke pattern does not match enrolled biometric baseline. Possible account sharing. Confidence: 94.2%</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ PAGE: RISK & THREATS ═══ -->
+    <div class="page" id="page-threats">
+      <div class="page-header">
+        <div class="page-title">
+          <h2>Risk &amp; Threat Detection</h2>
+          <p>AI-powered behavioral analysis and real-time threat intelligence</p>
+        </div>
+        <div class="page-actions">
+          <button class="btn btn-secondary" onclick="runThreatScan()">🔍 Run Full Scan</button>
+          <button class="btn btn-danger"    onclick="showToast('Isolation','Isolating all CRITICAL devices...','error')">⛔ Isolate Critical</button>
+        </div>
+      </div>
+      <div class="grid-4" style="margin-bottom:20px;">
+        <div class="stat-card red"><div class="stat-label">🧠 AI Confidence (Max)</div><div class="stat-value" style="color:var(--red);">94.2%</div><div class="stat-sub">Insider threat — J.Morrison</div></div>
+        <div class="stat-card orange"><div class="stat-label">⚡ Active Threats</div><div class="stat-value" style="color:var(--orange);">7</div><div class="stat-sub"><span class="trend-up">↑ 3</span> since 09:00</div></div>
+        <div class="stat-card accent"><div class="stat-label">🛡 Threats Blocked</div><div class="stat-value" style="color:var(--accent);">23</div><div class="stat-sub">Automated response</div></div>
+        <div class="stat-card green"><div class="stat-label">🎯 False Positive Rate</div><div class="stat-value" style="color:var(--green);">2.1%</div><div class="stat-sub"><span class="trend-down">↓ 0.4%</span> this week</div></div>
+      </div>
+      <div class="grid-2" style="margin-bottom:20px;">
+        <div class="card" style="border-color:rgba(0,212,255,0.2);">
+          <div class="card-header">
+            <div class="card-title">&#129302; AI Behavioral Analysis <span style="font-size:10px;color:var(--text-dim);">(AI-Powered — Rotating Profiles)</span></div>
+            <div class="ai-badge">&#129302; AI ENGINE v3.2 ACTIVE</div>
+          </div>
+          <div style="font-size:11px;color:var(--text-secondary);margin-bottom:10px;padding:6px 10px;background:rgba(0,212,255,0.05);border:1px solid rgba(0,212,255,0.1);border-radius:3px;">
+            &#129302; The AI engine continuously monitors all employees and predicts insider threats using behavioral biometrics, access patterns, and anomaly scoring. Profiles rotate every 6 seconds.
+          </div>
+          <div id="ai-behavior-panel">
+            <div style="text-align:center;padding:30px;color:var(--text-dim);">Loading AI analysis...</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">🔥 Risk Heatmap — 7 Days</div></div>
+          <div style="display:flex;gap:4px;margin-bottom:8px;font-size:10px;color:var(--text-dim);">
+            <span style="width:50px;text-align:right;flex-shrink:0;"></span>
+            <span style="flex:1;text-align:center;">Mon</span><span style="flex:1;text-align:center;">Tue</span><span style="flex:1;text-align:center;">Wed</span><span style="flex:1;text-align:center;">Thu</span><span style="flex:1;text-align:center;">Fri</span><span style="flex:1;text-align:center;">Sat</span><span style="flex:1;text-align:center;">Sun</span>
+          </div>
+          <div id="heatmap-wrap"></div>
+          <div style="display:flex;align-items:center;gap:6px;margin-top:8px;font-size:10px;color:var(--text-secondary);">
+            <span>Low</span>
+            <div style="display:flex;gap:3px;">
+              <div style="width:14px;height:14px;border-radius:2px;background:rgba(0,230,118,0.2);"></div>
+              <div style="width:14px;height:14px;border-radius:2px;background:rgba(255,215,0,0.3);"></div>
+              <div style="width:14px;height:14px;border-radius:2px;background:rgba(255,140,0,0.5);"></div>
+              <div style="width:14px;height:14px;border-radius:2px;background:rgba(255,58,58,0.6);"></div>
+              <div style="width:14px;height:14px;border-radius:2px;background:rgba(255,58,58,0.9);"></div>
+            </div>
+            <span>Critical</span>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><div class="live-dot"></div> Live Threat Feed</div>
+          <div style="display:flex;gap:8px;">
+            <select class="form-select" style="width:130px;" onchange="filterThreats(this.value)"><option value="all">All Threats</option><option value="critical">Critical Only</option><option value="high">High+</option></select>
+            <button class="btn btn-sm btn-secondary" onclick="exportThreats()">Export</button>
+          </div>
+        </div>
+        <div class="threat-feed" id="threat-feed"></div>
+      </div>
+    </div>
+
+    <!-- ═══ PAGE: ACCESS CONTROL ═══ -->
+    <div class="page" id="page-access">
+      <div class="page-header">
+        <div class="page-title"><h2>Access Control &amp; Security</h2><p>RBAC, MFA, biometrics, device restrictions, and geo-fencing</p></div>
+        <div class="page-actions">
+          <button class="btn btn-secondary" onclick="showToast('Sync','Access policies synchronized','success')">↻ Sync Policies</button>
+          <button class="btn btn-primary"   onclick="addRole()">+ Add Role</button>
+        </div>
+      </div>
+      <div class="tabs">
+        <div class="tab active" onclick="switchTab(this,'access','rbac')">RBAC</div>
+        <div class="tab"        onclick="switchTab(this,'access','mfa')">MFA &amp; Auth</div>
+        <div class="tab"        onclick="switchTab(this,'access','geofence')">Geo-Fencing</div>
+        <div class="tab"        onclick="switchTab(this,'access','policies')">Policies</div>
+      </div>
+      <div id="acc-tab-rbac">
+        <div class="card" style="padding:0;overflow:hidden;">
+          <div style="padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;"><div class="card-title">Role-Based Access Control</div><button class="btn btn-sm btn-primary" onclick="addRole()">+ Add Role</button></div>
+          <table class="data-table"><thead><tr><th>Role</th><th>Users</th><th>Access Level</th><th>Modules</th><th>Last Review</th><th>Actions</th></tr></thead><tbody id="rbac-tbody"></tbody></table>
+        </div>
+      </div>
+      <div id="acc-tab-mfa" style="display:none;">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header"><div class="card-title">🔐 Authentication Methods</div></div>
+            <div class="mfa-grid">
+              <div class="mfa-card active" onclick="toggleMFA(this,'TOTP')"><div class="mfa-icon" style="background:rgba(0,212,255,0.1);">📱</div><div><div style="font-size:12px;font-weight:700;color:var(--text-primary);">TOTP Authenticator</div><div style="font-size:10px;color:var(--green);">ACTIVE — 756 users</div></div></div>
+              <div class="mfa-card active" onclick="toggleMFA(this,'SMS')"><div class="mfa-icon" style="background:rgba(0,230,118,0.1);">💬</div><div><div style="font-size:12px;font-weight:700;color:var(--text-primary);">SMS One-Time Code</div><div style="font-size:10px;color:var(--green);">ACTIVE — 892 users</div></div></div>
+              <div class="mfa-card active" onclick="toggleMFA(this,'Biometric')"><div class="mfa-icon" style="background:rgba(156,39,176,0.1);">👆</div><div><div style="font-size:12px;font-weight:700;color:var(--text-primary);">Biometric Login</div><div style="font-size:10px;color:var(--green);">ACTIVE — 341 users</div></div></div>
+              <div class="mfa-card" onclick="toggleMFA(this,'Hardware Key')"><div class="mfa-icon" style="background:rgba(255,140,0,0.1);">🔑</div><div><div style="font-size:12px;font-weight:700;color:var(--text-primary);">Hardware Key (FIDO2)</div><div style="font-size:10px;color:var(--text-dim);">INACTIVE</div></div></div>
+            </div>
+            <div style="margin-top:16px;padding:12px;background:rgba(0,212,255,0.06);border:1px solid rgba(0,212,255,0.15);border-radius:3px;"><div style="font-size:11px;color:var(--text-secondary);">MFA Coverage: <strong style="color:var(--green);">98.7%</strong> · Auto-enroll: <strong style="color:var(--green);">ON</strong></div></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">⚙ Session Policies</div></div>
+            <div style="display:flex;flex-direction:column;gap:12px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:var(--bg-secondary);border:1px solid var(--border);border-radius:3px;"><div><div style="font-size:12px;font-weight:600;color:var(--text-primary);">Auto-logout on inactivity</div><div style="font-size:10px;color:var(--text-secondary);">Current: 15 minutes</div></div><label class="toggle"><input type="checkbox" checked onchange="showToast('Policy','Auto-logout policy updated','success')"><div class="toggle-slider"></div></label></div>
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:var(--bg-secondary);border:1px solid var(--border);border-radius:3px;"><div><div style="font-size:12px;font-weight:600;color:var(--text-primary);">Device-based access restriction</div><div style="font-size:10px;color:var(--text-secondary);">Only enrolled devices allowed</div></div><label class="toggle"><input type="checkbox" checked onchange="showToast('Policy','Device restriction updated','success')"><div class="toggle-slider"></div></label></div>
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:var(--bg-secondary);border:1px solid var(--border);border-radius:3px;"><div><div style="font-size:12px;font-weight:600;color:var(--text-primary);">Password strength enforcement</div><div style="font-size:10px;color:var(--text-secondary);">Min 14 chars, complexity required</div></div><label class="toggle"><input type="checkbox" checked onchange="showToast('Policy','Password policy updated','success')"><div class="toggle-slider"></div></label></div>
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:var(--bg-secondary);border:1px solid var(--border);border-radius:3px;"><div><div style="font-size:12px;font-weight:600;color:var(--text-primary);">Remote device lock</div><div style="font-size:10px;color:var(--text-secondary);">SOC can lock any endpoint instantly</div></div><label class="toggle"><input type="checkbox" checked onchange="showToast('Policy','Remote lock updated','success')"><div class="toggle-slider"></div></label></div>
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:var(--bg-secondary);border:1px solid var(--border);border-radius:3px;"><div><div style="font-size:12px;font-weight:600;color:var(--text-primary);">Remote data wipe</div><div style="font-size:10px;color:var(--text-secondary);">Full endpoint wipe on critical alert</div></div><label class="toggle"><input type="checkbox" onchange="confirmWipePolicy(this)"><div class="toggle-slider"></div></label></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="acc-tab-geofence" style="display:none;">
+        <div class="card">
+          <div class="card-header"><div class="card-title">📍 Geo-Fencing Policies</div><button class="btn btn-sm btn-primary" onclick="showToast('Geo-fence','New zone added','success')">+ Add Zone</button></div>
+          <table class="data-table"><thead><tr><th>Zone Name</th><th>Region</th><th>Policy</th><th>Users Affected</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>
+            <tr><td>HQ Office</td><td>New York, US (10km)</td><td>Full Access</td><td>423</td><td><span class="sev sev-safe">ACTIVE</span></td><td><button class="btn btn-sm btn-secondary" onclick="editZone()">Edit</button></td></tr>
+            <tr><td>Remote Workers</td><td>Global — VPN Required</td><td>Restricted Access</td><td>312</td><td><span class="sev sev-safe">ACTIVE</span></td><td><button class="btn btn-sm btn-secondary" onclick="editZone()">Edit</button></td></tr>
+            <tr><td>Asia-Pacific</td><td>APAC Region</td><td>Read Only</td><td>157</td><td><span class="sev sev-medium">WARNING</span></td><td><button class="btn btn-sm btn-secondary" onclick="editZone()">Edit</button></td></tr>
+            <tr><td>Blocked Regions</td><td>High-Risk Nations (7)</td><td>Block All</td><td>—</td><td><span class="sev sev-critical">ENFORCED</span></td><td><button class="btn btn-sm btn-secondary" onclick="editZone()">Edit</button></td></tr>
+          </tbody></table>
+        </div>
+      </div>
+      <div id="acc-tab-policies" style="display:none;">
+        <div class="card">
+          <div class="card-header"><div class="card-title">📋 Security Policies</div><button class="btn btn-sm btn-primary" onclick="showToast('Policy','Policy creator opened','info')">+ Create Policy</button></div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:4px;">
+            <div style="background:var(--bg-card2);border:1px solid var(--border);border-radius:4px;padding:14px;"><div style="font-size:11px;letter-spacing:1px;color:var(--text-dim);text-transform:uppercase;margin-bottom:6px;">DLP Policy #1</div><div style="font-size:13px;font-weight:700;color:var(--text-primary);margin-bottom:4px;">PII Data Protection</div><div style="font-size:11px;color:var(--text-secondary);">Block export of SSN, credit card, passport data</div><div style="margin-top:10px;display:flex;gap:8px;align-items:center;"><span class="sev sev-safe">ACTIVE</span><button class="btn btn-sm btn-secondary" onclick="editPolicy()">Edit</button></div></div>
+            <div style="background:var(--bg-card2);border:1px solid var(--border);border-radius:4px;padding:14px;"><div style="font-size:11px;letter-spacing:1px;color:var(--text-dim);text-transform:uppercase;margin-bottom:6px;">DLP Policy #2</div><div style="font-size:13px;font-weight:700;color:var(--text-primary);margin-bottom:4px;">Intellectual Property</div><div style="font-size:11px;color:var(--text-secondary);">Prevent exfiltration of source code, CAD files</div><div style="margin-top:10px;display:flex;gap:8px;align-items:center;"><span class="sev sev-safe">ACTIVE</span><button class="btn btn-sm btn-secondary" onclick="editPolicy()">Edit</button></div></div>
+            <div style="background:var(--bg-card2);border:1px solid var(--border);border-radius:4px;padding:14px;"><div style="font-size:11px;letter-spacing:1px;color:var(--text-dim);text-transform:uppercase;margin-bottom:6px;">Access Policy #3</div><div style="font-size:13px;font-weight:700;color:var(--text-primary);margin-bottom:4px;">Zero Trust Network</div><div style="font-size:11px;color:var(--text-secondary);">Verify every request regardless of source</div><div style="margin-top:10px;display:flex;gap:8px;align-items:center;"><span class="sev sev-safe">ACTIVE</span><button class="btn btn-sm btn-secondary" onclick="editPolicy()">Edit</button></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ PAGE: ANALYTICS ═══ -->
+    <div class="page" id="page-analytics">
+      <div class="page-header">
+        <div class="page-title"><h2>Visual Analytics</h2><p>Security intelligence, risk trends, and department analysis</p></div>
+        <div class="page-actions">
+          <select class="form-select" style="width:140px;" onchange="changeAnalyticsPeriod(this.value)"><option value="week">This Week</option><option value="month">This Month</option><option value="quarter">This Quarter</option></select>
+          <button class="btn btn-secondary" onclick="exportAnalytics()">Export PDF</button>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:20px;">
+        <div class="card-header">
+          <div class="card-title">📈 Weekly Security Activity Trends</div>
+          <div style="display:flex;gap:12px;font-size:11px;"><span style="color:var(--red);">● Total Alerts ↑23%</span><span style="color:var(--orange);">● Critical ↓15%</span><span style="color:var(--yellow);">● Violations ↑8%</span><span style="color:var(--green);">● Auto-Response ↑31%</span></div>
+        </div>
+        <div style="height:200px;position:relative;" id="weekly-chart-wrap"><canvas id="weekly-chart" style="width:100%;height:200px;"></canvas></div>
+        <div style="display:flex;gap:0;" id="weekly-labels"></div>
+      </div>
+      <div class="grid-2" style="margin-bottom:20px;">
+        <div class="card"><div class="card-header"><div class="card-title">&#127962; Department Risk Scores</div></div><div id="dept-risk-chart" style="margin-top:4px;"></div></div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">&#128202; Security Event Summary</div></div>
+          <div style="display:flex;flex-direction:column;gap:10px;padding:8px 0;">
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:rgba(255,58,58,0.08);border:1px solid rgba(255,58,58,0.2);border-radius:4px;">
+              <div><div style="font-weight:600;color:var(--red);">Critical Events</div><div style="font-size:11px;color:var(--text-secondary);">Immediate action required</div></div>
+              <div style="font-family:var(--font-head);font-size:28px;color:var(--red);">3</div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:rgba(255,140,0,0.08);border:1px solid rgba(255,140,0,0.2);border-radius:4px;">
+              <div><div style="font-weight:600;color:var(--orange);">High Severity</div><div style="font-size:11px;color:var(--text-secondary);">Review within 24 hours</div></div>
+              <div style="font-family:var(--font-head);font-size:28px;color:var(--orange);">5</div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:rgba(0,230,118,0.06);border:1px solid rgba(0,230,118,0.2);border-radius:4px;">
+              <div><div style="font-weight:600;color:var(--green);">Resolved This Week</div><div style="font-size:11px;color:var(--text-secondary);">Auto-handled by AI engine</div></div>
+              <div style="font-family:var(--font-head);font-size:28px;color:var(--green);">23</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ PAGE: DATA PROTECTION ═══ -->
+    <div class="page" id="page-data-protection">
+      <div class="page-header">
+        <div class="page-title"><h2>Data Protection</h2><p>DLP, EDR, clipboard intelligence, and network tattooing</p></div>
+        <div class="page-actions">
+          <button class="btn btn-secondary" onclick="showToast('DLP','Running full DLP scan...','info')">🔍 DLP Scan</button>
+          <button class="btn btn-primary"   onclick="showToast('Backup','Vault backup initiated','success')">☁ Backup Vault</button>
+        </div>
+      </div>
+      <div class="tabs">
+        <div class="tab active" onclick="switchTab(this,'dp','dlp')">DLP</div>
+        <div class="tab"        onclick="switchTab(this,'dp','edr')">EDR</div>
+        <div class="tab"        onclick="switchTab(this,'dp','clipboard')">Clipboard Intel</div>
+        <div class="tab"        onclick="switchTab(this,'dp','network')">Network Tattooing</div>
+        <div class="tab"        onclick="switchTab(this,'dp','vault')">Shadow Vault</div>
+      </div>
+      <div id="dp-tab-dlp">
+        <div class="grid-4" style="margin-bottom:20px;">
+          <div class="stat-card accent"><div class="stat-label">🛡 DLP Events</div><div class="stat-value" style="color:var(--accent);">847</div><div class="stat-sub">Blocked today</div></div>
+          <div class="stat-card red"><div class="stat-label">⚠ Policy Violations</div><div class="stat-value" style="color:var(--red);">23</div><div class="stat-sub">Requiring review</div></div>
+          <div class="stat-card green"><div class="stat-label">✅ Auto-Blocked</div><div class="stat-value" style="color:var(--green);">824</div><div class="stat-sub">Automated response</div></div>
+          <div class="stat-card orange"><div class="stat-label">📤 Exfil Attempts</div><div class="stat-value" style="color:var(--orange);">6</div><div class="stat-sub">High priority</div></div>
+        </div>
+        <div class="card"><div class="card-header"><div class="card-title">🔐 DLP Policy Rules</div><button class="btn btn-sm btn-primary" onclick="showToast('DLP','New rule creator opened','info')">+ New Rule</button></div><div class="dlp-rules-grid" id="dlp-rules-grid"></div></div>
+      </div>
+      <div id="dp-tab-edr" style="display:none;">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header"><div class="card-title">🛡 Endpoint Detection &amp; Response</div></div>
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <div style="padding:12px;background:rgba(0,230,118,0.06);border:1px solid rgba(0,230,118,0.2);border-radius:3px;display:flex;justify-content:space-between;align-items:center;"><div><div style="font-size:13px;font-weight:700;color:var(--green);">Ransomware Detection</div><div style="font-size:11px;color:var(--text-secondary);">Real-time file encryption pattern monitoring</div></div><span class="sev sev-safe">ACTIVE</span></div>
+              <div style="padding:12px;background:rgba(0,230,118,0.06);border:1px solid rgba(0,230,118,0.2);border-radius:3px;display:flex;justify-content:space-between;align-items:center;"><div><div style="font-size:13px;font-weight:700;color:var(--green);">Malware Behavior Detection</div><div style="font-size:11px;color:var(--text-secondary);">Heuristic + signature-based scanning</div></div><span class="sev sev-safe">ACTIVE</span></div>
+              <div style="padding:12px;background:rgba(255,215,0,0.08);border:1px solid rgba(255,215,0,0.2);border-radius:3px;display:flex;justify-content:space-between;align-items:center;"><div><div style="font-size:13px;font-weight:700;color:var(--yellow);">Zero-Day Pattern Detection</div><div style="font-size:11px;color:var(--text-secondary);">AI-based anomaly for unknown threats</div></div><span class="sev sev-medium">MONITORING</span></div>
+              <div style="padding:12px;background:rgba(0,230,118,0.06);border:1px solid rgba(0,230,118,0.2);border-radius:3px;display:flex;justify-content:space-between;align-items:center;"><div><div style="font-size:13px;font-weight:700;color:var(--green);">Dark Web Exposure Monitor</div><div style="font-size:11px;color:var(--text-secondary);">Credential leak detection on dark web</div></div><span class="sev sev-safe">ACTIVE</span></div>
+              <div style="padding:12px;background:rgba(0,230,118,0.06);border:1px solid rgba(0,230,118,0.2);border-radius:3px;display:flex;justify-content:space-between;align-items:center;"><div><div style="font-size:13px;font-weight:700;color:var(--green);">API Security Monitoring</div><div style="font-size:11px;color:var(--text-secondary);">API key exposure and misuse detection</div></div><span class="sev sev-safe">ACTIVE</span></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">📊 EDR Stats — Today</div></div>
+            <div style="display:flex;flex-direction:column;gap:12px;margin-top:4px;">
+              <div><div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;"><span>Threats Neutralized</span><span style="color:var(--green);">23</span></div><div class="progress-bar"><div class="progress-fill" style="width:92%;background:var(--green);"></div></div></div>
+              <div><div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;"><span>Suspicious Processes</span><span style="color:var(--orange);">7</span></div><div class="progress-bar"><div class="progress-fill" style="width:28%;background:var(--orange);"></div></div></div>
+              <div><div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;"><span>Quarantined Files</span><span style="color:var(--yellow);">4</span></div><div class="progress-bar"><div class="progress-fill" style="width:16%;background:var(--yellow);"></div></div></div>
+              <div><div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;"><span>Domains Blocked</span><span style="color:var(--red);">12</span></div><div class="progress-bar"><div class="progress-fill" style="width:48%;background:var(--red);"></div></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="dp-tab-clipboard" style="display:none;">
+        <div class="card">
+          <div class="card-header"><div class="card-title"><div class="live-dot"></div> Clipboard Intelligence Monitor</div><div style="display:flex;gap:8px;align-items:center;font-size:11px;"><span style="color:var(--green);">● Auto-Purge: ACTIVE</span><span style="color:var(--accent);">● Scanner: ON</span></div></div>
+          <table class="data-table" id="clipboard-table"><thead><tr><th>Time</th><th>App</th><th>Type</th><th>Size</th><th>Sensitivity</th><th>Status</th><th>User</th></tr></thead><tbody id="clipboard-tbody"></tbody></table>
+        </div>
+      </div>
+      <div id="dp-tab-network" style="display:none;">
+        <div class="card">
+          <div class="card-header"><div class="card-title">🔏 Network Tattooing Tracker</div><div style="display:flex;gap:16px;font-size:11px;color:var(--text-secondary);"><span>Tattooed: <strong style="color:var(--accent);">1,247</strong></span><span>Matches: <strong style="color:var(--orange);">3</strong></span><span>Traces: <strong style="color:var(--green);">12</strong></span></div></div>
+          <table class="data-table"><thead><tr><th>File</th><th>Recipient</th><th>Time</th><th>Tattoo ID</th><th>Status</th><th>Action</th></tr></thead><tbody id="tattoo-tbody"></tbody></table>
+        </div>
+      </div>
+      <div id="dp-tab-vault" style="display:none;">
+        <div class="card">
+          <div class="card-header"><div class="card-title">🗄 Remote File Shadow Vault</div><div style="font-size:11px;color:var(--text-secondary);">847 GB / 2 TB · AES-256 Encrypted · 3x RAID</div></div>
+          <div style="margin-bottom:16px;"><div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-secondary);margin-bottom:6px;"><span>Vault Storage</span><span>847 GB / 2,000 GB</span></div><div style="height:10px;background:var(--border);border-radius:5px;overflow:hidden;"><div style="width:42.35%;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent3));border-radius:5px;"></div></div></div>
+          <div id="vault-list"></div>
+          <div style="margin-top:12px;padding:10px 14px;background:rgba(0,212,255,0.05);border:1px solid rgba(0,212,255,0.15);border-radius:3px;display:flex;gap:16px;font-size:11px;color:var(--text-secondary);"><span>📡 23 active sessions</span><span>✓ Integrity: PASSED</span><span>🔐 AES-256</span><span>💾 3x RAID</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ PAGE: REPORTS ═══ -->
+    <div class="page" id="page-reports">
+      <div class="page-header">
+        <div class="page-title"><h2>Reports &amp; Intelligence</h2><p>Automated security reports, audit trails, and compliance documentation</p></div>
+        <div class="page-actions">
+          <button class="btn btn-secondary" onclick="scheduleReport()">📅 Schedule Report</button>
+          <button class="btn btn-primary"   onclick="generateReport()">📄 Generate Now</button>
+        </div>
+      </div>
+      <div class="grid-4" style="margin-bottom:20px;">
+        <div class="stat-card accent" onclick="downloadReport('weekly')" style="cursor:pointer;"><div class="stat-label">📊 Weekly Reports</div><div class="stat-value" style="color:var(--accent);">4</div><div class="stat-sub">Generated this month</div></div>
+        <div class="stat-card orange" onclick="downloadReport('incident')" style="cursor:pointer;"><div class="stat-label">⚡ Incident Reports</div><div class="stat-value" style="color:var(--orange);">7</div><div class="stat-sub">Active incidents</div></div>
+        <div class="stat-card green" onclick="downloadReport('compliance')" style="cursor:pointer;"><div class="stat-label">✅ Compliance Reports</div><div class="stat-value" style="color:var(--green);">12</div><div class="stat-sub">SOC2, ISO27001, GDPR</div></div>
+        <div class="stat-card purple" onclick="downloadReport('audit')" style="cursor:pointer;"><div class="stat-label">📋 Audit Trails</div><div class="stat-value" style="color:var(--purple);">891</div><div class="stat-sub">Events logged today</div></div>
+      </div>
+      <div class="grid-2">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;" id="report-cards"></div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">👁 Report Preview</div>
+            <div style="display:flex;gap:8px;">
+              <button class="btn btn-sm btn-secondary" onclick="exportPDF()">Export PDF</button>
+              <button class="btn btn-sm btn-secondary" onclick="exportCSV()">Export CSV</button>
+              <button class="btn btn-sm btn-primary"   onclick="shareCISO()">Share with CISO</button>
+            </div>
+          </div>
+          <div style="padding:16px;background:var(--bg-secondary);border:1px solid var(--border);border-radius:3px;font-size:11px;line-height:1.8;color:var(--text-secondary);">
+            <div style="text-align:center;margin-bottom:12px;">
+              <div style="font-family:var(--font-head);font-size:18px;color:var(--accent);letter-spacing:2px;">🛡 SAFEOFFICE</div>
+              <div style="font-size:10px;color:var(--text-dim);">AI-Powered EDR &amp; DLP Platform</div>
+              <div style="margin-top:6px;font-size:14px;font-weight:700;color:var(--text-primary);">WEEKLY SECURITY INTELLIGENCE REPORT</div>
+              <div style="font-size:10px;">Week of Feb 24–Mar 05, 2026 · Generated <span id="report-gen-time"></span></div>
+              <div style="font-size:9px;color:var(--red);letter-spacing:2px;margin-top:4px;">CONFIDENTIAL — AUTHORIZED PERSONNEL ONLY</div>
+            </div>
+            <div style="border-top:1px solid var(--border);padding-top:10px;">
+              <div style="font-weight:700;color:var(--text-primary);margin-bottom:6px;">EXECUTIVE SUMMARY</div>
+              This week's monitoring identified <strong>223 total security events</strong> across 1,247 managed endpoints and 892 active user accounts. Risk profile remains <strong style="color:var(--orange);">elevated</strong>, driven by confirmed insider threat activity in Finance (INC-2024-8847). DLP controls blocked <strong>847 violations</strong>. Mean time to detect improved by <strong style="color:var(--green);">18%</strong> to 4.2 minutes.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ PAGE: ADMINISTRATION ═══ -->
+    <div class="page" id="page-admin">
+      <div class="page-header">
+        <div class="page-title"><h2>Administration</h2><p>System configuration, thresholds, monitoring controls, and policy management</p></div>
+        <div class="page-actions">
+          <button class="btn btn-secondary" onclick="exportConfig()">Export Config</button>
+          <button class="btn btn-primary"   onclick="showConfirmModal()">APPLY CHANGES</button>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><div class="card-title">⚙ Risk Threshold Configuration</div><span style="font-size:10px;color:var(--orange);">⚠ Affects 892 live users</span></div>
+          <div id="threshold-ranges"></div>
+          <button class="btn btn-primary" style="width:100%;margin-top:8px;" onclick="showConfirmModal()">APPLY CHANGES</button>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">🎛 Monitoring Controls</div><span style="font-size:11px;color:var(--green);">● All Active</span></div>
+          <div class="monitor-toggle-grid" id="admin-toggles"></div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:16px;">
+        <div class="card-header"><div class="card-title">🤖 AI &amp; Automation Features</div><div class="ai-badge">🤖 AI ENGINE v3.2 ACTIVE</div></div>
+        <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px;">
+          <div style="background:var(--bg-card2);border:1px solid rgba(0,212,255,0.2);border-radius:4px;padding:12px;text-align:center;"><div style="font-size:22px;margin-bottom:6px;">🧠</div><div style="font-size:11px;font-weight:600;color:var(--text-primary);margin-bottom:3px;">Anomaly Detection</div><div style="font-size:10px;color:var(--green);">ACTIVE</div></div>
+          <div style="background:var(--bg-card2);border:1px solid rgba(0,212,255,0.2);border-radius:4px;padding:12px;text-align:center;"><div style="font-size:22px;margin-bottom:6px;">🔮</div><div style="font-size:11px;font-weight:600;color:var(--text-primary);margin-bottom:3px;">Predictive Forecasting</div><div style="font-size:10px;color:var(--green);">ACTIVE</div></div>
+          <div style="background:var(--bg-card2);border:1px solid rgba(0,212,255,0.2);border-radius:4px;padding:12px;text-align:center;"><div style="font-size:22px;margin-bottom:6px;">📈</div><div style="font-size:11px;font-weight:600;color:var(--text-primary);margin-bottom:3px;">Self-Learning Engine</div><div style="font-size:10px;color:var(--green);">ACTIVE</div></div>
+          <div style="background:var(--bg-card2);border:1px solid rgba(0,212,255,0.2);border-radius:4px;padding:12px;text-align:center;"><div style="font-size:22px;margin-bottom:6px;">🚫</div><div style="font-size:11px;font-weight:600;color:var(--text-primary);margin-bottom:3px;">Auto-Block Suspicious</div><div style="font-size:10px;color:var(--green);">ACTIVE</div></div>
+          <div style="background:var(--bg-card2);border:1px solid rgba(0,212,255,0.2);border-radius:4px;padding:12px;text-align:center;"><div style="font-size:22px;margin-bottom:6px;">✅</div><div style="font-size:11px;font-weight:600;color:var(--text-primary);margin-bottom:3px;">False-Positive Reduction</div><div style="font-size:10px;color:var(--green);">ACTIVE</div></div>
+          <div style="background:var(--bg-card2);border:1px solid rgba(0,212,255,0.2);border-radius:4px;padding:12px;text-align:center;"><div style="font-size:22px;margin-bottom:6px;">⚡</div><div style="font-size:11px;font-weight:600;color:var(--text-primary);margin-bottom:3px;">Auto Risk Escalation</div><div style="font-size:10px;color:var(--green);">ACTIVE</div></div>
+          <div style="background:var(--bg-card2);border:1px solid rgba(0,212,255,0.2);border-radius:4px;padding:12px;text-align:center;"><div style="font-size:22px;margin-bottom:6px;">🔔</div><div style="font-size:11px;font-weight:600;color:var(--text-primary);margin-bottom:3px;">Smart Alert Notifications</div><div style="font-size:10px;color:var(--green);">ACTIVE</div></div>
+          <div style="background:var(--bg-card2);border:1px solid rgba(0,212,255,0.2);border-radius:4px;padding:12px;text-align:center;"><div style="font-size:22px;margin-bottom:6px;">👁</div><div style="font-size:11px;font-weight:600;color:var(--text-primary);margin-bottom:3px;">Pattern Recognition</div><div style="font-size:10px;color:var(--green);">ACTIVE</div></div>
+          <div style="background:var(--bg-card2);border:1px solid rgba(0,212,255,0.2);border-radius:4px;padding:12px;text-align:center;"><div style="font-size:22px;margin-bottom:6px;">📋</div><div style="font-size:11px;font-weight:600;color:var(--text-primary);margin-bottom:3px;">Policy Enforcement</div><div style="font-size:10px;color:var(--green);">ACTIVE</div></div>
+          <div style="background:var(--bg-card2);border:1px solid rgba(0,212,255,0.2);border-radius:4px;padding:12px;text-align:center;"><div style="font-size:22px;margin-bottom:6px;">🔥</div><div style="font-size:11px;font-weight:600;color:var(--text-primary);margin-bottom:3px;">Risk Heatmap Gen</div><div style="font-size:10px;color:var(--green);">ACTIVE</div></div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
